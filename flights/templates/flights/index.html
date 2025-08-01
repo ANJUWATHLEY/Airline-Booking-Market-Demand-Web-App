@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Airline Booking Insights</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" />
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <div class="max-w-7xl mx-auto py-8 px-4">
+    <h1 class="text-4xl font-bold text-center mb-8 text-blue-700">
+      <i class="fas fa-plane-departure mr-2"></i>Airline Booking Market Insights
+    </h1>
+
+    <!-- Filters -->
+    <form method="GET" class="bg-white p-6 rounded-xl shadow grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+      <input type="text" name="from" placeholder="From Airport" value="{{ request.GET.from }}" class="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+      <input type="text" name="to" placeholder="To Airport" value="{{ request.GET.to }}" class="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+      <input type="text" name="status" placeholder="Flight Status" value="{{ request.GET.status }}" class="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+      <button type="submit" class="col-span-1 md:col-span-3 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition duration-200 font-semibold">
+        <i class="fas fa-filter mr-2"></i>Apply Filters
+      </button>
+    </form>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+      <div class="bg-white p-6 rounded-xl shadow hover:shadow-2xl transition flex justify-between items-center">
+        <div>
+          <h3 class="text-sm text-gray-500 font-semibold">Min Price</h3>
+          <p class="text-2xl font-bold text-green-600">₹{{ price_stats.min_price }}</p>
+        </div>
+        <i class="fas fa-arrow-down text-green-600 text-3xl"></i>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow hover:shadow-2xl transition flex justify-between items-center">
+        <div>
+          <h3 class="text-sm text-gray-500 font-semibold">Max Price</h3>
+          <p class="text-2xl font-bold text-red-600">₹{{ price_stats.max_price }}</p>
+        </div>
+        <i class="fas fa-arrow-up text-red-600 text-3xl"></i>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow hover:shadow-2xl transition flex justify-between items-center">
+        <div>
+          <h3 class="text-sm text-gray-500 font-semibold">Avg Price</h3>
+          <p class="text-2xl font-bold text-blue-600">₹{{ price_stats.avg_price }}</p>
+        </div>
+        <i class="fas fa-chart-line text-blue-600 text-3xl"></i>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+      <div class="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
+        <h2 class="text-xl font-semibold mb-4 text-gray-700">
+          <i class="fas fa-route mr-2 text-blue-500"></i>Top Routes
+        </h2>
+        <canvas id="routeChart"></canvas>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
+        <h2 class="text-xl font-semibold mb-4 text-gray-700">
+          <i class="fas fa-calendar-alt mr-2 text-green-500"></i>Demand Over Dates
+        </h2>
+        <canvas id="demandChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Flights Table -->
+    <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl transition">
+      <h2 class="text-2xl font-semibold mb-4 text-gray-700">
+        <i class="fas fa-plane mr-2 text-indigo-500"></i>Flights Data
+      </h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full border border-gray-200">
+          <thead class="bg-blue-600 text-white">
+            <tr>
+              <th class="px-4 py-2 text-left">Airline</th>
+              <th class="px-4 py-2 text-left">Flight No</th>
+              <th class="px-4 py-2 text-left">From</th>
+              <th class="px-4 py-2 text-left">To</th>
+              <th class="px-4 py-2 text-left">Status</th>
+              <th class="px-4 py-2 text-left">Price (₹)</th>
+              <th class="px-4 py-2 text-left">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for flight in flights %}
+            <tr class="hover:bg-gray-100 transition">
+              <td class="border px-4 py-2">{{ flight.airline }}</td>
+              <td class="border px-4 py-2">{{ flight.flight_no }}</td>
+              <td class="border px-4 py-2">{{ flight.from }}</td>
+              <td class="border px-4 py-2">{{ flight.to }}</td>
+              <td class="border px-4 py-2">{{ flight.status }}</td>
+              <td class="border px-4 py-2">₹{{ flight.price }}</td>
+              <td class="border px-4 py-2">{{ flight.date }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-gray-400">No flights found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <script>
+    const routeCtx = document.getElementById('routeChart').getContext('2d');
+    new Chart(routeCtx, {
+      type: 'bar',
+      data: {
+        labels: {{ route_labels|safe }},
+        datasets: [{
+          label: 'Flights',
+          data: {{ route_counts|safe }},
+          backgroundColor: '#3b82f6',
+          borderRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+
+    const demandCtx = document.getElementById('demandChart').getContext('2d');
+    new Chart(demandCtx, {
+      type: 'line',
+      data: {
+        labels: {{ demand_labels|safe }},
+        datasets: [{
+          label: 'Demand',
+          data: {{ demand_values|safe }},
+          fill: true,
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16,185,129,0.2)',
+          tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

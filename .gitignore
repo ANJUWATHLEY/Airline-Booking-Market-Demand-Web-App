@@ -1,0 +1,33 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Django stuff:
+*.log
+*.pot
+*.pyc
+*.sqlite3
+db.sqlite3
+
+# Media & static
+staticfiles/
+media/
+
+# Virtual env
+env/
+venv/
+
+# VS Code settings
+.vscode/
+
+# dotenv
+.env
+
+# Mac/Windows trash
+.DS_Store
+Thumbs.db
+
